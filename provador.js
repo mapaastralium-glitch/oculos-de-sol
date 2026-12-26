@@ -1,6 +1,6 @@
 // Provador: segue o rosto e desenha os óculos por cima da imagem
 import * as T from './three.module.min.js';
-import {construir,descartar,ambiente,uSome,uDist,uCentro,perspectiva} from './oculos.js';
+import {construir,descartar,ambiente,uSome,uDist,uCentro,perspectiva} from './oculos.js?v=2';
 
 const PB='CmIKJENvbnN0YW50U2lkZVBhY2tldENhbGN1bGF0b3JOdW1GYWNlcxIcQ29uc3RhbnRTaWRlUGFja2V0Q2FsY3VsYXRvcjIQUEFDS0VUOm51bV9mYWNlczoKqtDy1ggECgIIAQpwCitDb25zdGFudFNpZGVQYWNrZXRDYWxjdWxhdG9yUmVmaW5lTGFuZG1hcmtzEhxDb25zdGFudFNpZGVQYWNrZXRDYWxjdWxhdG9yMhdQQUNLRVQ6cmVmaW5lX2xhbmRtYXJrczoKqtDy1ggECgIYAApPEhJHbFNjYWxlckNhbGN1bGF0b3IaFlZJREVPOmlucHV0X2ZyYW1lc19ncHUiF1ZJREVPOmltYWdlX3RyYW5zZm9ybWVkOgiy6dT6BAIoAAqFARIURmFjZUxhbmRtYXJrRnJvbnRHcHUaF0lNQUdFOmltYWdlX3RyYW5zZm9ybWVkIh5MQU5ETUFSS1M6bXVsdGlfZmFjZV9sYW5kbWFya3MqE05VTV9GQUNFUzpudW1fZmFjZXMqH1dJVEhfQVRURU5USU9OOnJlZmluZV9sYW5kbWFya3MKlgESIUZhY2VHZW9tZXRyeUZyb21MYW5kbWFya3NBbmRJbWFnZRoXSU1BR0U6aW1hZ2VfdHJhbnNmb3JtZWQaL01VTFRJX0ZBQ0VfTEFORE1BUktTOm11bHRpX2ZhY2VfbGFuZG1hcmtzX2dhdGVkIidNVUxUSV9GQUNFX0dFT01FVFJZOm11bHRpX2ZhY2VfZ2VvbWV0cnkKZgoaRW5hYmxlRmFjZUdlb21ldHJ5Q29uc3RhbnQSHENvbnN0YW50U2lkZVBhY2tldENhbGN1bGF0b3IyHlBBQ0tFVDpmYWNlX2dlb21ldHJ5X29uX3BhY2tldDoKqtDy1ggECgIYAApsEhxTaWRlUGFja2V0VG9TdHJlYW1DYWxjdWxhdG9yGhlUSUNLOm11bHRpX2ZhY2VfbGFuZG1hcmtzIhhBVF9USUNLOmZhY2VfZ2VvbWV0cnlfb24qF2ZhY2VfZ2VvbWV0cnlfb25fcGFja2V0CloSDkdhdGVDYWxjdWxhdG9yGhRtdWx0aV9mYWNlX2xhbmRtYXJrcxoWQUxMT1c6ZmFjZV9nZW9tZXRyeV9vbiIabXVsdGlfZmFjZV9sYW5kbWFya3NfZ2F0ZWRSEGlucHV0X2ZyYW1lc19ncHVYZHIbEhlBcHBsaWNhdGlvblRocmVhZEV4ZWN1dG9y';
 // Partes grandes do reconhecimento facial vêm da rede pública jsDelivr
@@ -19,7 +19,7 @@ function carregar(){return pronto||=(async()=>{
   const[dados]=await Promise.all([baixar(CDN+'face_mesh_solution_packed_assets.data').then(b=>b.arrayBuffer()),script('face_mesh.js')]);
   self.__fmPkg=()=>dados;
   const fm=new window.FaceMesh({locateFile:f=>(f.endsWith('.wasm')?CDN:'')+f});
-  fm.setOptions({maxNumFaces:1,refineLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
+  fm.setOptions({maxNumFaces:1,refineLandmarks:true,useCpuInference:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
   await fm.initialize();return fm})().catch(e=>{pronto=null;throw e})}
 
 export function criarProvador({palco,video,avisar}){
@@ -34,7 +34,7 @@ export function criarProvador({palco,video,avisar}){
   const oculta=new T.MeshBasicMaterial({colorWrite:false,side:T.DoubleSide}),rosto=new T.Mesh(new T.BufferGeometry(),oculta);
   rosto.geometry.setAttribute('position',new T.BufferAttribute(new Float32Array(468*3),3));rosto.renderOrder=-2;rosto.frustumCulled=false;cena.add(rosto);
   const cabeca=new T.Mesh(new T.SphereGeometry(1,32,24),perspectiva(new T.MeshBasicMaterial({colorWrite:false})));cabeca.renderOrder=-2;pose.add(cabeca);
-  let modo='vitrine',oc=null,fm=null,vez=0,suave=null,W=1,H=1,tam=1,altura=0,giro=.5,arraste=0,pares=[],semRosto=0,conta=0,parado=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let modo='vitrine',oc=null,fm=null,vez=0,suave=null,W=1,H=1,tam=1,altura=0,giro=.5,arraste=0,pares=[],semRosto=0,conta=0,quadros=0,achados=0,invalidos=0,simples=false,relogio=0,parado=matchMedia('(prefers-reduced-motion:reduce)').matches;
   function modelo(m){if(oc){ajuste.remove(oc);descartar(oc)}oc=construir(m);ajuste.add(oc);ajustar();if(modo!=='vitrine'&&suave)desenhar()}
   function ajustar(){if(!oc)return;const ar=modo!=='vitrine';ajuste.scale.setScalar(ar?tam:1);ajuste.position.set(0,ar?oc.userData.dy+altura:0,ar?3.5:0)}
   function medidas(){
@@ -68,10 +68,17 @@ export function criarProvador({palco,video,avisar}){
     for(let i=0;i<468;i++){q.set(suave[i*3],suave[i*3+1],suave[i*3+2]);const d=q.clone().sub(O).dot(X);q.addScaledVector(X,d*(kx-1)).addScaledVector(Z,-6*mm);const f=q.clone().sub(O).dot(Z)+4.5*mm;if(f>0)q.addScaledVector(Z,-f);p.setXYZ(i,q.x,q.y,q.z)}
     p.needsUpdate=true;
   }
+  // Sem os pontos da íris, estima as pupilas pelos cantos dos olhos (íris = DP de 63 mm)
+  function completar(l){const m=(a,b)=>({x:(l[a].x+l[b].x)/2,y:(l[a].y+l[b].y)/2,z:(l[a].z+l[b].z)/2}),e=m(33,133),d=m(362,263),q=[...l],r=Math.hypot((d.x-e.x)*W,(d.y-e.y)*H)/63*11.7/2/W,s=(p,k)=>({x:p.x+k*r,y:p.y,z:p.z});q.push(e,s(e,1),e,s(e,-1),e,d,s(d,1),d,s(d,-1),d);return q}
   function desenhar(){if(suave){posicionar();pose.visible=true}else pose.visible=false;R.render(cena,orto)}
   function resultado(r){
     if(modo==='vitrine')return;
-    const lm=r.multiFaceLandmarks&&r.multiFaceLandmarks[0];
+    let lm=r.multiFaceLandmarks&&r.multiFaceLandmarks[0];quadros++;
+    if(lm&&![1,10,33,152,168,263].every(i=>Number.isFinite(lm[i].x+lm[i].y+lm[i].z))){lm=null;invalidos++}
+    if(lm){achados++;if(lm.length<478)lm=completar(lm)}
+    // Plano B: se o modelo completo não acha ninguém, tenta o modelo simples
+    else if(modo==='ao-vivo'&&!achados&&quadros===45&&!simples){simples=true;fm.setOptions({refineLandmarks:false})}
+    if(modo==='ao-vivo'&&quadros%15===0){const t=performance.now();avisar('estado',{rosto:!!lm,fps:Math.round(15000/(t-relogio)),quadros,achados,invalidos,simples,perdido:R.getContext().isContextLost(),tela:W+'x'+H});relogio=t}
     vx.drawImage(cap,0,0);
     if(!rosto.geometry.index&&window.FACEMESH_TESSELATION){const t=window.FACEMESH_TESSELATION,ix=[];for(let i=0;i+2<t.length;i+=3)ix.push(t[i][0],t[i][1],t[i+1][1]);rosto.geometry.setIndex(ix)}
     if(lm){
@@ -96,10 +103,10 @@ export function criarProvador({palco,video,avisar}){
     video.srcObject=st;st.getVideoTracks()[0].addEventListener('ended',()=>{if(eu===vez)avisar('fim')});
     try{await video.play();await motor()}catch(e){if(eu===vez)pararCamera();throw e}
     if(eu!==vez)return;
-    fm.reset();dimensao(video.videoWidth,video.videoHeight,960);conta=0;entrar('ao-vivo');avisar('ao-vivo');
+    fm.reset();dimensao(video.videoWidth,video.videoHeight,720);conta=0;quadros=achados=invalidos=0;relogio=performance.now();entrar('ao-vivo');avisar('ao-vivo');
     (async()=>{while(eu===vez){
       if(video.readyState>=2&&!document.hidden){
-        if(Math.abs(video.videoWidth/video.videoHeight-W/H)>.02){dimensao(video.videoWidth,video.videoHeight,960);suave=null;medidas()}
+        if(Math.abs(video.videoWidth/video.videoHeight-W/H)>.02){dimensao(video.videoWidth,video.videoHeight,720);suave=null;medidas()}
         cx.drawImage(video,0,0,W,H);try{await fm.send({image:cap})}catch(e){console.error(e);if(eu===vez){pararCamera();entrar('vitrine');avisar('falha')}return}}
       await new Promise(r=>requestAnimationFrame(r))}})();
   }

@@ -56,6 +56,7 @@ input[type=range]{accent-color:var(--pinkt);width:100%;height:28px}
   <video id="video" class="vh" playsinline muted></video>
   <button class="seta" id="ant" style="left:12px" aria-label="Modelo anterior">‹</button><button class="seta" id="prox" style="right:12px" aria-label="Próximo modelo">›</button>
   <div id="msg" role="status" hidden><span id="txt"></span><div id="barra" hidden><i></i></div></div>
+  <div id="diag" hidden style="position:absolute;left:12px;right:12px;bottom:72px;margin:auto;width:fit-content;background:#3a0f2ecc;color:#fff;font-size:13px;padding:4px 10px;border-radius:10px;text-align:center"></div>
   <div class="acoes"><button class="bt p" id="cam">Provar com a câmera</button><label class="bt p" id="lselfie" hidden>Tirar selfie<input class="vh" type="file" id="selfie" accept="image/*" capture="user"></label><label class="bt" id="lfoto">Usar uma foto<input class="vh" type="file" id="foto" accept="image/*"></label><button class="bt" id="fechar" hidden>Fechar</button></div>
  </section>
  <section class="info" aria-live="polite">
@@ -93,8 +94,8 @@ dialog h2{font-size:24px;margin-bottom:12px}#itens div{display:grid;grid-templat
 
 <script type="module">
 import * as T from './three.module.min.js';
-import {MODELOS,NOMES_FORMAS,construir,descartar,ambiente} from './oculos.js';
-import {criarProvador} from './provador.js';
+import {MODELOS,NOMES_FORMAS,construir,descartar,ambiente} from './oculos.js?v=2';
+import {criarProvador} from './provador.js?v=2';
 const $=i=>document.getElementById(i),rs=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const ler=(k,p)=>{try{return JSON.parse(localStorage.getItem('nitida-'+k))??p}catch{return p}},gravar=(k,v)=>{try{localStorage.setItem('nitida-'+k,JSON.stringify(v))}catch{}};
 let atual=MODELOS[ler('modelo',0)]||MODELOS[0],sacola=ler('sacola',[]).filter(i=>MODELOS[i]),g='',lista=MODELOS;
@@ -123,9 +124,10 @@ $('por').onclick=()=>{sacola.push(atual.id);verSacola();$('av').hidden=true;$('s
 $('itens').onclick=e=>{const k=e.target.dataset.k;if(k!=null){sacola.splice(k,1);verSacola()}};
 
 let achou=true,bloq=false;
-function botoes(){const m=prov.modo,v=m==='vitrine';$('cam').hidden=!v;$('cam').textContent=bloq?'Tentar ao vivo de novo':'Provar com a câmera';$('cam').classList.toggle('p',!bloq);$('lselfie').hidden=!bloq||m==='ao-vivo';$('fechar').hidden=v;$('fechar').textContent=m==='ao-vivo'?'Desligar câmera':'Fechar foto';$('lfoto').hidden=m==='ao-vivo'||(bloq&&!v);$('aj').hidden=v}
+function botoes(){const m=prov.modo,v=m==='vitrine';if(m!=='ao-vivo')$('diag').hidden=true;$('cam').hidden=!v;$('cam').textContent=bloq?'Tentar ao vivo de novo':'Provar com a câmera';$('cam').classList.toggle('p',!bloq);$('lselfie').hidden=!bloq||m==='ao-vivo';$('fechar').hidden=v;$('fechar').textContent=m==='ao-vivo'?'Desligar câmera':'Fechar foto';$('lfoto').hidden=m==='ao-vivo'||(bloq&&!v);$('aj').hidden=v}
 try{prov=criarProvador({palco:$('palco'),video:$('video'),avisar(t,v){
   if(t==='baixando')msg('Preparando o provador. Só demora na primeira vez.',v);
+  if(t==='estado'){$('diag').hidden=false;$('diag').textContent=`Teste 2: rosto ${v.rosto?'sim':'não'}, ${v.fps} por segundo, ${v.achados}/${v.quadros}${v.invalidos?', inválidos '+v.invalidos:''}${v.simples?', plano B':''}${v.perdido?', 3D perdido':''}, ${v.tela}`;return}
   if(t==='ao-vivo'){achou=true;msg('');botoes()}
   if(t==='rosto'&&prov.modo==='ao-vivo'&&v!==achou){achou=v;msg(v?'':'Não estou vendo um rosto. Fique de frente e em lugar claro.')}
   if(t==='foto'){botoes();msg(v?'':'Não encontrei um rosto nessa foto. Tente uma foto de frente, bem iluminada.')}
